@@ -3,6 +3,10 @@
     <uses-permission
         android:name="com.termux.permission.RUN_COMMAND" />
 
+    <queries>
+        <package android:name="com.termux" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:label="SONI TERMUX ACADEMY"
@@ -19,5 +23,10 @@
             </intent-filter>
 
         </activity>
+
+        <service
+            android:name="tj.soni.termuxacademy.TermuxResultService"
+            android:exported="false" />
+
     </application>
 </manifest>

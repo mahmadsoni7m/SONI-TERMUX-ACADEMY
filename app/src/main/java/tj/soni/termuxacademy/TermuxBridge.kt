@@ -9,10 +9,16 @@ import java.util.concurrent.atomic.AtomicInteger
 
 object TermuxBridge {
 
-    const val ACTION_RESULT =
-        "tj.soni.termuxacademy.TERMUX_RESULT"
+    const val ACTION_RESULT = "tj.soni.termuxacademy.TERMUX_RESULT"
 
-    private val requestCounter = AtomicInteger(3000)
+    private val requestCounter = AtomicInteger(4000)
+
+    private val allowedCommands = setOf(
+        "pwd",
+        "whoami",
+        "ls",
+        "date"
+    )
 
     fun isInstalled(context: Context): Boolean {
         return try {
@@ -28,12 +34,10 @@ object TermuxBridge {
             echo '=== DEVICE ==='
             echo ANDROID_RELEASE=$(getprop ro.build.version.release 2>/dev/null || echo unknown)
             echo ARCH=$(uname -m 2>/dev/null || echo unknown)
-
             echo
             echo '=== TERMUX ENVIRONMENT ==='
             echo HOME=${'$'}HOME
             echo PREFIX=${'$'}PREFIX
-
             echo
             echo '=== REQUIRED COMMANDS ==='
             for item in bash pkg git python python3 curl; do
@@ -43,7 +47,6 @@ object TermuxBridge {
                     echo "${'$'}item=MISSING"
                 fi
             done
-
             echo
             echo '=== STORAGE ==='
             if [ -d "${'$'}HOME/storage/shared" ]; then
@@ -51,11 +54,25 @@ object TermuxBridge {
             else
                 echo SHARED_STORAGE=NOT_SET_UP
             fi
-
-            echo
             echo CHECK_FINISHED
         """.trimIndent()
 
+        sendCommand(context, script, "SYSTEM_CHECK")
+    }
+
+    fun runLesson(context: Context, command: String) {
+        require(command in allowedCommands) {
+            "Ин фармон барои дарс иҷозат дода нашудааст"
+        }
+
+        sendCommand(context, command, command)
+    }
+
+    private fun sendCommand(
+        context: Context,
+        script: String,
+        label: String
+    ) {
         val command = Intent().apply {
             component = ComponentName(
                 "com.termux",
@@ -67,33 +84,29 @@ object TermuxBridge {
                 "com.termux.RUN_COMMAND_PATH",
                 "/data/data/com.termux/files/usr/bin/bash"
             )
-
             putExtra(
                 "com.termux.RUN_COMMAND_ARGUMENTS",
                 arrayOf("-c", script)
             )
-
             putExtra(
                 "com.termux.RUN_COMMAND_WORKDIR",
                 "/data/data/com.termux/files/home"
             )
-
             putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
             putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "2")
-            putExtra(
-                "com.termux.RUN_COMMAND_COMMAND_LABEL",
-                "SONI ACADEMY SYSTEM CHECK"
-            )
+            putExtra("com.termux.RUN_COMMAND_COMMAND_LABEL", label)
             putExtra(
                 "com.termux.RUN_COMMAND_COMMAND_DESCRIPTION",
-                "Санҷиши муҳити Termux ва дастгоҳ"
+                "SONI TERMUX ACADEMY"
             )
         }
 
         val callback = Intent(
             context,
             TermuxResultService::class.java
-        )
+        ).apply {
+            putExtra("lessonCommand", label)
+        }
 
         val flags = PendingIntent.FLAG_ONE_SHOT or
             if (Build.VERSION.SDK_INT >= 31) {

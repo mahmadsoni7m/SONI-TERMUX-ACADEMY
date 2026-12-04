@@ -161,7 +161,7 @@ fun AcademySetupScreen(
             enabled = installed && permissionGranted,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("TEST CONNECTION")
+            Text("RUN SYSTEM CHECK")
         }
 
         if (result.isNotBlank()) {

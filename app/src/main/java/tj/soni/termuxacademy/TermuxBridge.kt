@@ -12,7 +12,7 @@ object TermuxBridge {
     const val ACTION_RESULT =
         "tj.soni.termuxacademy.TERMUX_RESULT"
 
-    private val requestCounter = AtomicInteger(2000)
+    private val requestCounter = AtomicInteger(3000)
 
     fun isInstalled(context: Context): Boolean {
         return try {
@@ -24,6 +24,38 @@ object TermuxBridge {
     }
 
     fun runTest(context: Context) {
+        val script = """
+            echo '=== DEVICE ==='
+            echo ANDROID_RELEASE=\$(getprop ro.build.version.release 2>/dev/null || echo unknown)
+            echo ARCH=\$(uname -m 2>/dev/null || echo unknown)
+
+            echo
+            echo '=== TERMUX ENVIRONMENT ==='
+            echo HOME=\$HOME
+            echo PREFIX=\$PREFIX
+
+            echo
+            echo '=== REQUIRED COMMANDS ==='
+            for item in bash pkg git python python3 curl; do
+                if command -v "\$item" >/dev/null 2>&1; then
+                    echo "\$item=OK"
+                else
+                    echo "\$item=MISSING"
+                fi
+            done
+
+            echo
+            echo '=== STORAGE ==='
+            if [ -d "\$HOME/storage/shared" ]; then
+                echo SHARED_STORAGE=AVAILABLE
+            else
+                echo SHARED_STORAGE=NOT_SET_UP
+            fi
+
+            echo
+            echo CHECK_FINISHED
+        """.trimIndent()
+
         val command = Intent().apply {
             component = ComponentName(
                 "com.termux",
@@ -38,10 +70,7 @@ object TermuxBridge {
 
             putExtra(
                 "com.termux.RUN_COMMAND_ARGUMENTS",
-                arrayOf(
-                    "-c",
-                    "echo SONI_ACADEMY_CONNECTED; echo HOME=\$HOME; echo PREFIX=\$PREFIX"
-                )
+                arrayOf("-c", script)
             )
 
             putExtra(
@@ -53,11 +82,11 @@ object TermuxBridge {
             putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "2")
             putExtra(
                 "com.termux.RUN_COMMAND_COMMAND_LABEL",
-                "SONI ACADEMY CONNECTION TEST"
+                "SONI ACADEMY SYSTEM CHECK"
             )
             putExtra(
                 "com.termux.RUN_COMMAND_COMMAND_DESCRIPTION",
-                "Санҷиши пайвастшавии SONI TERMUX ACADEMY"
+                "Санҷиши муҳити Termux ва дастгоҳ"
             )
         }
 

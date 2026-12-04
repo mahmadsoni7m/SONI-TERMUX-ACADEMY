@@ -26,27 +26,27 @@ object TermuxBridge {
     fun runTest(context: Context) {
         val script = """
             echo '=== DEVICE ==='
-            echo ANDROID_RELEASE=\$(getprop ro.build.version.release 2>/dev/null || echo unknown)
-            echo ARCH=\$(uname -m 2>/dev/null || echo unknown)
+            echo ANDROID_RELEASE=$(getprop ro.build.version.release 2>/dev/null || echo unknown)
+            echo ARCH=$(uname -m 2>/dev/null || echo unknown)
 
             echo
             echo '=== TERMUX ENVIRONMENT ==='
-            echo HOME=\$HOME
-            echo PREFIX=\$PREFIX
+            echo HOME=${'$'}HOME
+            echo PREFIX=${'$'}PREFIX
 
             echo
             echo '=== REQUIRED COMMANDS ==='
             for item in bash pkg git python python3 curl; do
-                if command -v "\$item" >/dev/null 2>&1; then
-                    echo "\$item=OK"
+                if command -v "${'$'}item" >/dev/null 2>&1; then
+                    echo "${'$'}item=OK"
                 else
-                    echo "\$item=MISSING"
+                    echo "${'$'}item=MISSING"
                 fi
             done
 
             echo
             echo '=== STORAGE ==='
-            if [ -d "\$HOME/storage/shared" ]; then
+            if [ -d "${'$'}HOME/storage/shared" ]; then
                 echo SHARED_STORAGE=AVAILABLE
             else
                 echo SHARED_STORAGE=NOT_SET_UP

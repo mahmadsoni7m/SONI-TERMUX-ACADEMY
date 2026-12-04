@@ -11,7 +11,7 @@ object TermuxBridge {
 
     const val ACTION_RESULT = "tj.soni.termuxacademy.TERMUX_RESULT"
 
-    private val requestCounter = AtomicInteger(4000)
+    private val requestCounter = AtomicInteger(5000)
 
     private val allowedCommands = setOf(
         "pwd",
@@ -32,8 +32,8 @@ object TermuxBridge {
     fun runTest(context: Context) {
         val script = """
             echo '=== DEVICE ==='
-            echo ANDROID_RELEASE=$(getprop ro.build.version.release 2>/dev/null || echo unknown)
-            echo ARCH=$(uname -m 2>/dev/null || echo unknown)
+            echo ANDROID_RELEASE=${'$'}(getprop ro.build.version.release)
+            echo ARCH=${'$'}(uname -m)
             echo
             echo '=== TERMUX ENVIRONMENT ==='
             echo HOME=${'$'}HOME
@@ -73,7 +73,7 @@ object TermuxBridge {
         script: String,
         label: String
     ) {
-        val command = Intent().apply {
+        val commandIntent = Intent().apply {
             component = ComponentName(
                 "com.termux",
                 "com.termux.app.RunCommandService"
@@ -92,8 +92,13 @@ object TermuxBridge {
                 "com.termux.RUN_COMMAND_WORKDIR",
                 "/data/data/com.termux/files/home"
             )
-            putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
-            putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "2")
+
+            // FALSE = visible Termux terminal session
+            putExtra("com.termux.RUN_COMMAND_BACKGROUND", false)
+
+            // 0 = switch to new session and open Termux
+            putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0")
+
             putExtra("com.termux.RUN_COMMAND_COMMAND_LABEL", label)
             putExtra(
                 "com.termux.RUN_COMMAND_COMMAND_DESCRIPTION",
@@ -101,7 +106,7 @@ object TermuxBridge {
             )
         }
 
-        val callback = Intent(
+        val callbackIntent = Intent(
             context,
             TermuxResultService::class.java
         ).apply {
@@ -115,18 +120,18 @@ object TermuxBridge {
                 0
             }
 
-        val pendingIntent = PendingIntent.getService(
+        val callback = PendingIntent.getService(
             context,
             requestCounter.incrementAndGet(),
-            callback,
+            callbackIntent,
             flags
         )
 
-        command.putExtra(
+        commandIntent.putExtra(
             "com.termux.RUN_COMMAND_PENDING_INTENT",
-            pendingIntent
+            callback
         )
 
-        context.startService(command)
+        context.startService(commandIntent)
     }
 }
